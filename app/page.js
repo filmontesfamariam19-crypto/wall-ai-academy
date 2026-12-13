@@ -15,13 +15,11 @@ export default function WallAIAcademy() {
   const [selectedArticle, setSelectedArticle] = useState(null);
   const [nowText, setNowText] = useState('');
 
-  // Comments state
   const [comments, setComments] = useState([]);
   const [authorName, setAuthorName] = useState('');
   const [commentText, setCommentText] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Live Clock & Date
   useEffect(() => {
     const updateClock = () => {
       const now = new Date();
@@ -36,7 +34,6 @@ export default function WallAIAcademy() {
     return () => clearInterval(timer);
   }, []);
 
-  // Load Articles
   useEffect(() => {
     async function loadArticles() {
       const { data } = await supabase
@@ -49,7 +46,6 @@ export default function WallAIAcademy() {
     loadArticles();
   }, []);
 
-  // Load Comments when an article is opened
   useEffect(() => {
     if (!selectedArticle) return;
     async function loadComments() {
@@ -108,7 +104,7 @@ export default function WallAIAcademy() {
       <div style={{ backgroundColor: '#0f172a', borderBottom: '1px solid #1e293b', padding: '8px 20px', fontSize: '13px' }}>
         <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ backgroundColor: '#ef4444', color: '#fff', fontWeight: '700', padding: '2px 8px', borderRadius: '4px', fontSize: '11px', letterSpacing: '0.5px' }}>
+            <span style={{ backgroundColor: '#ef4444', color: '#fff', fontWeight: '700', padding: '2px 8px', borderRadius: '4px', fontSize: '11px' }}>
               LIVE AI DESK
             </span>
             <span style={{ color: '#cbd5e1' }}>
@@ -123,10 +119,10 @@ export default function WallAIAcademy() {
         {/* Main Header */}
         <header style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #1e293b', paddingBottom: '22px', marginBottom: '20px', gap: '16px' }}>
           <div onClick={() => { setSelectedArticle(null); setCategory('All'); }} style={{ cursor: 'pointer' }}>
-            <h1 style={{ margin: 0, fontSize: '30px', fontWeight: '800', letterSpacing: '-0.5px', background: 'linear-gradient(90deg, #38bdf8, #818cf8, #c084fc)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            <h1 style={{ margin: 0, fontSize: '30px', fontWeight: '800', background: 'linear-gradient(90deg, #38bdf8, #818cf8, #c084fc)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
               WALL AI ACADEMY
             </h1>
-            <p style={{ margin: '4px 0 0', color: '#94a3b8', fontSize: '13px', letterSpacing: '0.3px' }}>
+            <p style={{ margin: '4px 0 0', color: '#94a3b8', fontSize: '13px' }}>
               Build your AI Knowledge brick by brick
             </p>
           </div>
@@ -157,7 +153,7 @@ export default function WallAIAcademy() {
         <div style={{ backgroundColor: '#0f172a', border: '1px dashed #334155', borderRadius: '12px', padding: '14px 20px', marginBottom: '28px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
           <div>
             <span style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '1px', color: '#64748b', display: 'block', marginBottom: '2px' }}>
-              Sponsored Partner
+              Sponsored Partner • Ad Space 1
             </span>
             <strong style={{ color: '#e2e8f0', fontSize: '15px' }}>
               Automate Your Business with AI Workflows — Start Free on Make.com
@@ -178,7 +174,6 @@ export default function WallAIAcademy() {
           <main style={{ gridColumn: 'span 2' }}>
             {selectedArticle ? (
               <div>
-                {/* Full Article View */}
                 <article style={{ backgroundColor: '#0f172a', padding: '32px', borderRadius: '16px', border: '1px solid #1e293b', marginBottom: '24px' }}>
                   <button
                     onClick={() => setSelectedArticle(null)}
@@ -199,7 +194,7 @@ export default function WallAIAcademy() {
 
                   {selectedArticle.key_takeaway && (
                     <div style={{ backgroundColor: '#1e293b', borderLeft: '4px solid #38bdf8', padding: '14px 18px', borderRadius: '8px', marginBottom: '22px' }}>
-                      <strong style={{ color: '#38bdf8', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'block', marginBottom: '4px' }}>
+                      <strong style={{ color: '#38bdf8', fontSize: '12px', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
                         🧱 Key Knowledge Brick
                       </strong>
                       <span style={{ color: '#f1f5f9', fontSize: '15px' }}>{selectedArticle.key_takeaway}</span>
@@ -211,3 +206,5 @@ export default function WallAIAcademy() {
                   </div>
 
                   {selectedArticle.affiliate_link && (
+                    <div style={{ marginTop: '28px', padding: '20px', borderRadius: '12px', background: 'linear-gradient(135deg, rgba(56,189,248,0.12), rgba(129,140,248,0.12))', border: '1px solid rgba(56,189,248,0.3)' }}>
+                      <p style={{ margin: '0 0 12px', fontSize: '14px', color: '#e2e8f0', fontWeight: '600' }}>
