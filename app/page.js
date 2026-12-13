@@ -13,9 +13,32 @@ export default function WallAIAcademy() {
   const [dateFilter, setDateFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [selectedArticle, setSelectedArticle] = useState(null);
+  const [nowText, setNowText] = useState('');
 
+  // Comments state
+  const [comments, setComments] = useState([]);
+  const [authorName, setAuthorName] = useState('');
+  const [commentText, setCommentText] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  // Live Clock & Date
   useEffect(() => {
-    async function loadData() {
+    const updateClock = () => {
+      const now = new Date();
+      setNowText(
+        now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) +
+        ' • ' +
+        now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+      );
+    };
+    updateClock();
+    const timer = setInterval(updateClock, 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Load Articles
+  useEffect(() => {
+    async function loadArticles() {
       const { data } = await supabase
         .from('articles')
         .select('*')
@@ -23,8 +46,45 @@ export default function WallAIAcademy() {
         .order('created_at', { ascending: false });
       if (data) setArticles(data);
     }
-    loadData();
+    loadArticles();
   }, []);
+
+  // Load Comments when an article is opened
+  useEffect(() => {
+    if (!selectedArticle) return;
+    async function loadComments() {
+      const { data } = await supabase
+        .from('comments')
+        .select('*')
+        .eq('article_id', selectedArticle.id)
+        .order('created_at', { ascending: false });
+      if (data) setComments(data);
+    }
+    loadComments();
+  }, [selectedArticle]);
+
+  async function handleCommentSubmit(e) {
+    e.preventDefault();
+    if (!authorName.trim() || !commentText.trim() || !selectedArticle) return;
+    setSubmitting(true);
+    const { data, error } = await supabase
+      .from('comments')
+      .insert([{ article_id: selectedArticle.id, author_name: authorName.trim(), comment_text: commentText.trim() }])
+      .select();
+
+    if (!error && data) {
+      setComments([data[0], ...comments]);
+      setCommentText('');
+    }
+    setSubmitting(false);
+  }
+
+  const formatDateTime = (iso) => {
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+      ' at ' +
+      d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  };
 
   const filtered = articles.filter((item) => {
     const matchesCat = category === 'All' || item.category === category;
@@ -43,112 +103,111 @@ export default function WallAIAcademy() {
   });
 
   return (
-    <div style={{ maxWidth: '1150px', margin: '0 auto', padding: '20px' }}>
-      {/* Header */}
-      <header style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #1e293b', paddingBottom: '20px', marginBottom: '30px', gap: '15px' }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: '28px', background: 'linear-gradient(90deg, #38bdf8, #818cf8)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-            🧱 Wall AI Academy
-          </h1>
-          <p style={{ margin: '4px 0 0', color: '#94a3b8', fontSize: '14px' }}>Build your AI Knowledge brick by brick</p>
+    <div style={{ minHeight: '100vh', backgroundColor: '#070b14', color: '#f8fafc' }}>
+      {/* Top Breaking Bar + Live Date/Time */}
+      <div style={{ backgroundColor: '#0f172a', borderBottom: '1px solid #1e293b', padding: '8px 20px', fontSize: '13px' }}>
+        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <span style={{ backgroundColor: '#ef4444', color: '#fff', fontWeight: '700', padding: '2px 8px', borderRadius: '4px', fontSize: '11px', letterSpacing: '0.5px' }}>
+              LIVE AI DESK
+            </span>
+            <span style={{ color: '#cbd5e1' }}>
+              {articles[0] ? articles[0].title : 'Tracking global AI breakthroughs & tools...'}
+            </span>
+          </div>
+          <span style={{ color: '#38bdf8', fontWeight: '500' }}>{nowText}</span>
         </div>
+      </div>
 
-        {/* Category Tabs */}
-        <nav style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          {['All', 'AI News', 'AI Tutorials', 'Top AI Tools'].map((tab) => (
-            <button
-              key={tab}
-              onClick={() => { setCategory(tab); setSelectedArticle(null); }}
-              style={{
-                padding: '8px 16px',
-                borderRadius: '8px',
-                border: 'none',
-                cursor: 'pointer',
-                fontWeight: '600',
-                backgroundColor: category === tab ? '#38bdf8' : '#1e293b',
-                color: category === tab ? '#0f172a' : '#e2e8f0'
-              }}
-            >
-              {tab}
-            </button>
-          ))}
-        </nav>
-      </header>
+      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '24px 20px' }}>
+        {/* Main Header */}
+        <header style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #1e293b', paddingBottom: '22px', marginBottom: '20px', gap: '16px' }}>
+          <div onClick={() => { setSelectedArticle(null); setCategory('All'); }} style={{ cursor: 'pointer' }}>
+            <h1 style={{ margin: 0, fontSize: '30px', fontWeight: '800', letterSpacing: '-0.5px', background: 'linear-gradient(90deg, #38bdf8, #818cf8, #c084fc)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+              WALL AI ACADEMY
+            </h1>
+            <p style={{ margin: '4px 0 0', color: '#94a3b8', fontSize: '13px', letterSpacing: '0.3px' }}>
+              Build your AI Knowledge brick by brick
+            </p>
+          </div>
 
-      {/* Main Layout: Content + History Sidebar */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '30px' }}>
-        <main style={{ gridColumn: 'span 2' }}>
-          {selectedArticle ? (
-            <article style={{ backgroundColor: '#111827', padding: '30px', borderRadius: '14px', border: '1px solid #1e293b' }}>
-              <button onClick={() => setSelectedArticle(null)} style={{ background: 'none', border: '1px solid #38bdf8', color: '#38bdf8', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', marginBottom: '20px' }}>
-                ← Back to All Lessons
-              </button>
-              <span style={{ display: 'inline-block', backgroundColor: '#1e293b', color: '#38bdf8', padding: '4px 10px', borderRadius: '6px', fontSize: '12px', marginBottom: '10px' }}>
-                {selectedArticle.category} • {new Date(selectedArticle.created_at).toLocaleDateString()}
-              </span>
-              <h2 style={{ fontSize: '26px', marginTop: '5px' }}>{selectedArticle.title}</h2>
-              <div style={{ lineHeight: '1.8', color: '#cbd5e1', whiteSpace: 'pre-line', marginTop: '20px' }}>
-                {selectedArticle.content}
-              </div>
-              {selectedArticle.affiliate_link && (
-                <a href={selectedArticle.affiliate_link} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: '25px', backgroundColor: '#38bdf8', color: '#0f172a', padding: '12px 22px', borderRadius: '8px', fontWeight: 'bold', textDecoration: 'none' }}>
-                  {selectedArticle.affiliate_label || 'Try Featured AI Tool →'}
-                </a>
-              )}
-            </article>
-          ) : (
-            <div style={{ display: 'grid', gap: '20px' }}>
-              {filtered.length === 0 ? (
-                <p style={{ color: '#94a3b8' }}>No articles match this filter yet. Check back soon!</p>
-              ) : (
-                filtered.map((art) => (
-                  <div key={art.id} onClick={() => setSelectedArticle(art)} style={{ backgroundColor: '#111827', padding: '22px', borderRadius: '14px', border: '1px solid #1e293b', cursor: 'pointer' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#38bdf8', marginBottom: '8px' }}>
-                      <span>{art.category}</span>
-                      <span style={{ color: '#64748b' }}>{new Date(art.created_at).toLocaleDateString()}</span>
-                    </div>
-                    <h3 style={{ margin: '0 0 10px', fontSize: '20px', color: '#f8fafc' }}>{art.title}</h3>
-                    <p style={{ margin: 0, color: '#94a3b8', fontSize: '15px', lineHeight: '1.6' }}>{art.summary}</p>
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-        </main>
-
-        {/* Right Sidebar: Search & Date Archive */}
-        <aside style={{ backgroundColor: '#111827', padding: '22px', borderRadius: '14px', border: '1px solid #1e293b', height: 'fit-content' }}>
-          <h3 style={{ marginTop: 0, fontSize: '16px', color: '#38bdf8' }}>🔍 Search Academy</h3>
-          <input
-            type="text"
-            placeholder="Search AI tools, news..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0b0f19', color: '#fff', boxSizing: 'border-box', marginBottom: '24px' }}
-          />
-
-          <h3 style={{ fontSize: '16px', color: '#38bdf8' }}>📅 Browse History</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {['All', 'Today', 'Yesterday'].map((d) => (
+          <nav style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {['All', 'AI News', 'AI Tutorials', 'Top AI Tools'].map((tab) => (
               <button
-                key={d}
-                onClick={() => { setDateFilter(d); setSelectedArticle(null); }}
+                key={tab}
+                onClick={() => { setCategory(tab); setSelectedArticle(null); }}
                 style={{
-                  textAlign: 'left',
-                  padding: '10px 12px',
-                  borderRadius: '8px',
-                  border: '1px solid #1e293b',
+                  padding: '9px 18px',
+                  borderRadius: '999px',
+                  border: category === tab ? '1px solid #38bdf8' : '1px solid #1e293b',
                   cursor: 'pointer',
-                  backgroundColor: dateFilter === d ? '#1e293b' : 'transparent',
-                  color: dateFilter === d ? '#38bdf8' : '#cbd5e1'
+                  fontWeight: '600',
+                  fontSize: '14px',
+                  backgroundColor: category === tab ? 'rgba(56, 189, 248, 0.15)' : '#0f172a',
+                  color: category === tab ? '#38bdf8' : '#cbd5e1'
                 }}
               >
-                {d === 'All' ? 'All Time Archive' : `${d}'s Updates`}
+                {tab}
               </button>
             ))}
+          </nav>
+        </header>
+
+        {/* AD SLOT 1: Top Leaderboard Banner */}
+        <div style={{ backgroundColor: '#0f172a', border: '1px dashed #334155', borderRadius: '12px', padding: '14px 20px', marginBottom: '28px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+          <div>
+            <span style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '1px', color: '#64748b', display: 'block', marginBottom: '2px' }}>
+              Sponsored Partner
+            </span>
+            <strong style={{ color: '#e2e8f0', fontSize: '15px' }}>
+              Automate Your Business with AI Workflows — Start Free on Make.com
+            </strong>
           </div>
-        </aside>
-      </div>
-    </div>
-  );
-}
+          <a
+            href="https://make.com"
+            target="_blank"
+            rel="noreferrer"
+            style={{ backgroundColor: '#38bdf8', color: '#0f172a', padding: '8px 16px', borderRadius: '8px', fontWeight: '700', fontSize: '13px', textDecoration: 'none' }}
+          >
+            Claim Free Account →
+          </a>
+        </div>
+
+        {/* Main Content + Sidebar Grid */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '30px' }}>
+          <main style={{ gridColumn: 'span 2' }}>
+            {selectedArticle ? (
+              <div>
+                {/* Full Article View */}
+                <article style={{ backgroundColor: '#0f172a', padding: '32px', borderRadius: '16px', border: '1px solid #1e293b', marginBottom: '24px' }}>
+                  <button
+                    onClick={() => setSelectedArticle(null)}
+                    style={{ background: 'none', border: '1px solid #334155', color: '#38bdf8', padding: '7px 14px', borderRadius: '8px', cursor: 'pointer', marginBottom: '20px', fontSize: '13px', fontWeight: '600' }}
+                  >
+                    ← Back to Feed
+                  </button>
+
+                  <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '12px', fontSize: '13px' }}>
+                    <span style={{ backgroundColor: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8', padding: '4px 10px', borderRadius: '6px', fontWeight: '600' }}>
+                      {selectedArticle.category}
+                    </span>
+                    <span style={{ color: '#94a3b8' }}>Published {formatDateTime(selectedArticle.created_at)}</span>
+                    <span style={{ color: '#64748b' }}>• {selectedArticle.read_time || '2 min read'}</span>
+                  </div>
+
+                  <h2 style={{ fontSize: '28px', lineHeight: '1.3', marginTop: '8px', marginBottom: '18px' }}>{selectedArticle.title}</h2>
+
+                  {selectedArticle.key_takeaway && (
+                    <div style={{ backgroundColor: '#1e293b', borderLeft: '4px solid #38bdf8', padding: '14px 18px', borderRadius: '8px', marginBottom: '22px' }}>
+                      <strong style={{ color: '#38bdf8', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'block', marginBottom: '4px' }}>
+                        🧱 Key Knowledge Brick
+                      </strong>
+                      <span style={{ color: '#f1f5f9', fontSize: '15px' }}>{selectedArticle.key_takeaway}</span>
+                    </div>
+                  )}
+
+                  <div style={{ lineHeight: '1.85', color: '#cbd5e1', fontSize: '16px', whiteSpace: 'pre-line' }}>
+                    {selectedArticle.content}
+                  </div>
+
+                  {selectedArticle.affiliate_link && (
